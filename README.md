@@ -4,6 +4,22 @@
 
 A multi-tenant help desk and security incident API for two fictional organizations, Meridian Health Systems and Northbridge Technologies. It demonstrates server-side tenant isolation, least-privilege role permissions, local audit evidence, and automated verification. The seed creates 16 users, 40 support tickets, 20 incidents and 50 audit events using synthetic content.
 
+## Verified results
+
+| Check | Local result on December 1, 2026 |
+| --- | --- |
+| Automated tests | **76 passed, 96.12% combined line and branch coverage** |
+| Static and dependency checks | Ruff passed. Bandit reported zero findings. pip-audit reported zero known vulnerabilities across 71 packages. Gitleaks reported zero leaks. |
+| Docker and PostgreSQL | Both services were healthy under Docker Desktop with WSL 2. The API ran as non-root with a read-only root filesystem and all Linux capabilities dropped. PostgreSQL 17.12 passed Alembic and live tenant-isolation checks. |
+| Trivy | Zero findings in the final scan targets for the API and PostgreSQL images. |
+| OWASP ZAP | One informational alert and zero Low, Medium, or High alerts across four unauthenticated passive requests. |
+
+ZAP observed `GET /healthz`, `GET /docs`, `GET /openapi.json`, and `GET /api/v1/me`. The application enforces tenant isolation through scoped queries and uses composite foreign keys for tenant relationships. PostgreSQL row-level security is outside the lab’s scope. The lab runs over loopback HTTP and uses a single-process rate limiter, locally managed credentials and audit retention, and no MFA. [Security assessment and limitations](docs/SECURITY_ASSESSMENT.md)
+
+[Test metrics](examples/sanitized-reports/test-results.json) · [Docker and PostgreSQL verification](examples/sanitized-reports/docker-postgres.json) · [Sanitized scan summary](examples/sanitized-reports/security-scan-summary.json) · [GitHub Actions](https://github.com/kwekud26/owasp-api-security-lab/actions/workflows/security-ci.yml)
+
+## Architecture
+
 ```mermaid
 flowchart LR
     C[Client] --> G[Request guards]
@@ -24,6 +40,12 @@ A login verifies an Argon2id password hash and issues a short-lived JWT and an o
 | Tenant administrator | Same tenant | Same tenant | Same-tenant non-admin users and audit events |
 
 The [architecture](docs/ARCHITECTURE.md) covers data relationships and token flow. See [security controls](docs/SECURITY_CONTROLS.md), the [STRIDE threat model](docs/THREAT_MODEL.md), [OWASP mapping](docs/OWASP_MAPPING.md), [API inventory](docs/API_INVENTORY.md) and [case studies](docs/SECURITY_CASE_STUDIES.md).
+
+## Screenshots
+
+![Running Swagger UI with the authentication and ticket endpoints expanded](examples/screenshots/docker-swagger.png)
+
+![Sanitized Docker, PostgreSQL, regression, and security scan results](examples/screenshots/docker-validation.png)
 
 ## Windows PowerShell
 
@@ -131,9 +153,7 @@ trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 helpdesk-post
 bash scripts/zap_passive.sh
 ```
 
-Local verification passed **76 tests with 96.12% combined line and branch coverage**. Ruff passed, Bandit reported zero findings, pip-audit found zero known vulnerabilities across 71 packages, and Gitleaks found zero leaks. Docker Desktop with WSL 2 ran both healthy services. PostgreSQL 17.12 reached Alembic revision `0001` and passed two-tenant isolation checks. Trivy reported zero vulnerabilities in its final scan targets, and the local passive ZAP run reported one informational alert. See the [security assessment](docs/SECURITY_ASSESSMENT.md), [test matrix](docs/TEST_MATRIX.md), [Docker validation screenshot](examples/screenshots/docker-validation.png), and [live Swagger screenshot](examples/screenshots/docker-swagger.png).
-
-This lab uses a single-process rate limiter and a shared application-scoped database. Future work includes a shared quota service, PostgreSQL row-level security, phishing-resistant MFA, and external audit retention. No external business integrations are implemented.
+See the [test matrix](docs/TEST_MATRIX.md) for automated and runtime verification scope.
 
 ## References and development
 

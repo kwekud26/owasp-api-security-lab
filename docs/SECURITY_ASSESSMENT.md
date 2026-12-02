@@ -15,7 +15,7 @@ Validation ran on December 1, 2026, on Windows using Docker Desktop with the WSL
 | Gitleaks | No leaks in the staged change or local Git history. |
 | Trivy 0.77.0 | Zero findings across the final API and PostgreSQL image targets at every reported severity. Both High/Critical gates exited 0. |
 | ZAP 2.17.1 | Four fixed unauthenticated GET requests observed in the disposable network. The final scan completed with one informational `Modern Web Application` alert and zero Low, Medium, or High alerts. |
-| Workflow syntax and hosted CI | `actionlint` passed locally. The hosted workflow awaits a run after publication. |
+| Workflow syntax and hosted CI | `actionlint` passed locally. See [GitHub Actions](https://github.com/kwekud26/owasp-api-security-lab/actions/workflows/security-ci.yml) for hosted results. |
 
 ## Findings and remediation
 
@@ -27,8 +27,8 @@ The initial native assessment also verified UTC normalization on SQLite comment 
 
 ## Coverage and limitations
 
-- The passive scan observed `/healthz`, `/docs`, `/openapi.json`, and `/api/v1/me` on the local-mode API. Authenticated flows and tenant isolation were verified through Pytest and the PostgreSQL verifier. Scan coverage is limited to the observed traffic. [ZAP passive scanner](https://www.zaproxy.org/docs/desktop/addons/passive-scanner/)
+- The passive scan observed four unauthenticated GET requests to `/healthz`, `/docs`, `/openapi.json`, and `/api/v1/me` on the local-mode API. Authenticated flows and tenant isolation were verified through Pytest and the PostgreSQL verifier. Scan coverage is limited to the observed traffic. [ZAP passive scanner](https://www.zaproxy.org/docs/desktop/addons/passive-scanner/)
 - The image findings are a snapshot of the Trivy database and recognized package targets. The scans cover Alpine packages and the API’s detected Python packages. The bundled browser assets and unrecognized components are outside that demonstrated coverage. [Trivy vulnerability scanning](https://trivy.dev/docs/dev/guide/scanner/vulnerability/)
-- Tenant boundaries depend on application queries and composite foreign keys. PostgreSQL row-level security is deferred, and the database owner can modify the lab schema. The single-process limiter, loopback HTTP, locally managed secrets and audit retention, and lack of MFA reflect the lab deployment scope.
+- Tenant isolation is application-enforced. Composite foreign keys protect tenant relationships, and the lab operates without PostgreSQL row-level security. The database owner can modify the lab schema. The single-process limiter, loopback HTTP, locally managed secrets and audit retention, and lack of MFA reflect the lab deployment scope.
 
 See the [runtime and tenant isolation report](../examples/sanitized-reports/docker-postgres.json), [scanner summary](../examples/sanitized-reports/security-scan-summary.json), and [test metrics](../examples/sanitized-reports/test-results.json). The [validation screenshot](../examples/screenshots/docker-validation.png) renders sanitized execution results. The [Swagger screenshot](../examples/screenshots/docker-swagger.png) shows the running UI.
