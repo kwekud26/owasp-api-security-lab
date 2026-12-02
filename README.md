@@ -159,4 +159,4 @@ See the [test matrix](docs/TEST_MATRIX.md) for automated and runtime verificatio
 
 [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) · [FastAPI security](https://fastapi.tiangolo.com/tutorial/security/) · [PyJWT validation](https://pyjwt.readthedocs.io/en/stable/api.html) · [Alembic](https://alembic.sqlalchemy.org/en/latest/) · [ZAP Automation Framework](https://www.zaproxy.org/docs/automate/automation-framework/)
 
-OpenAI Codex assisted with implementation, testing and documentation. Verification results come from actual runs. See [responsible use](SECURITY.md).
+[responsible use](https://github.com/kwekud26/owasp-api-security-lab/blob/main/SECURITY.md).
