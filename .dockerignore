@@ -1,0 +1,12 @@
+**
+!app/
+!app/**
+!migrations/
+!migrations/**
+!scripts/
+!scripts/seed_database.py
+!alembic.ini
+!requirements.txt
+!constraints.txt
+**/__pycache__/
+**/*.pyc

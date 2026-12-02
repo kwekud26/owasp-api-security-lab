@@ -1,0 +1,42 @@
+env:
+  contexts:
+    - name: synthetic-local-helpdesk
+      urls:
+        - http://lab-api:8000
+      includePaths:
+        - "http://lab-api:8000/(healthz|docs|openapi\\.json|api/v1/me)"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: requestor
+    requests:
+      - url: http://lab-api:8000/healthz
+        method: GET
+        responseCode: 200
+      - url: http://lab-api:8000/docs
+        method: GET
+        responseCode: 200
+      - url: http://lab-api:8000/openapi.json
+        method: GET
+        responseCode: 200
+      - url: http://lab-api:8000/api/v1/me
+        method: GET
+        responseCode: 401
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 4
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-passive
+      reportTitle: Local Help Desk Passive Security Assessment
+    sites:
+      - http://lab-api:8000
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnLevel: Medium
+      warnExitValue: 0

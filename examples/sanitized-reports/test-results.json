@@ -1,0 +1,8 @@
+{
+  "tests": 76,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "application_line_and_branch_coverage_percent": 96.07,
+  "measured_on": "Windows / Python 3.14.2"
+}

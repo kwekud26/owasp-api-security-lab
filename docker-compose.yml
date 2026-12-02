@@ -1,0 +1,35 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      LAB_SIGNING_KEY: "${LAB_SIGNING_KEY:?Generate LAB_SIGNING_KEY first}"
+      LAB_ENVIRONMENT: "${LAB_ENVIRONMENT:-hardened}"
+      LAB_DATABASE_URL: "${LAB_DATABASE_URL:-sqlite:////srv/lab/data/helpdesk.sqlite3}"
+    volumes:
+      - lab-data:/srv/lab/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+  postgres:
+    image: postgres:17-alpine
+    profiles: [postgres]
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_DB: helpdesk
+      POSTGRES_PASSWORD: "${LAB_POSTGRES_PASSWORD:-}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lab", "-d", "helpdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
+volumes:
+  lab-data:
+  postgres-data:

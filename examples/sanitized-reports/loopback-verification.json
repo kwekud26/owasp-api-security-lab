@@ -1,0 +1,17 @@
+{
+  "environment": "loopback SQLite with synthetic seed data",
+  "openapi_paths": 17,
+  "meridian_employee_visible_tickets": 10,
+  "meridian_employee_incident_status": 403,
+  "meridian_admin_visible_incidents": 10,
+  "synthetic_audit_event": {
+    "id": "eb49c97a-8bf1-4066-b111-091dee090bd2",
+    "timestamp": "2026-12-02T02:20:02.632106Z",
+    "type": "function_access_denied",
+    "user_id": "ee9e9fa5-ca6a-5e71-9b88-0496f9e93cb8",
+    "tenant_id": "54e63ff4-2e6d-5380-9c52-129442a06e45",
+    "resource_id": null,
+    "request_id": "4249caee-e921-4146-a3d5-a1d8291d4986",
+    "outcome": "denied"
+  }
+}
