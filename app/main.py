@@ -1,10 +1,12 @@
 import secrets
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.config import Settings
@@ -12,6 +14,8 @@ from app.database import make_engine, sessions
 from app.middleware.guards import Guards
 from app.routers import admin, auth, incidents, tickets
 from app.security.tokens import PASSWORDS
+
+SWAGGER = Path(__file__).resolve().parent / "swagger"
 
 
 def create_app(settings: Settings | None = None):
@@ -29,10 +33,16 @@ def create_app(settings: Settings | None = None):
     local = settings.environment == "local"
     app = FastAPI(
         title="Enterprise Help Desk Security Lab", version="1.0.0",
-        docs_url="/docs" if local else None, openapi_url="/openapi.json" if local else None,
+        docs_url=None, openapi_url="/openapi.json" if local else None,
         redoc_url=None, lifespan=lifespan,
-        swagger_ui_parameters={"persistAuthorization": False, "validatorUrl": None},
     )
+    if local:
+        app.mount("/docs/assets", StaticFiles(directory=SWAGGER / "assets"), name="swagger-assets")
+
+        @app.get("/docs", include_in_schema=False)
+        def docs():
+            return FileResponse(SWAGGER / "index.html", media_type="text/html")
+
     app.state.settings = settings
     app.state.sessions = session_factory
     app.state.dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))

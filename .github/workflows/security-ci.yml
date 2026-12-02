@@ -63,11 +63,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Build image
+      - name: Build images
         run: |
           mkdir -p output
           docker build --pull --tag helpdesk-lab:ci .
-      - name: Trivy image vulnerability gate
+          docker build --pull --file postgres.Dockerfile --tag helpdesk-postgres:ci .
+      - name: Trivy image vulnerability gates
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,8 +79,12 @@ jobs:
           awk '$2 == "trivy_0.77.0_Linux-64bit.tar.gz"' trivy_0.77.0_checksums.txt | sha256sum -c -
           tar -xzf trivy_0.77.0_Linux-64bit.tar.gz trivy
           cd "$GITHUB_WORKSPACE"
-          "$install_dir/trivy" image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
-            --format json --output output/trivy.json helpdesk-lab:ci
+          status=0
+          for image in helpdesk-lab:ci helpdesk-postgres:ci; do
+            "$install_dir/trivy" image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
+              --format json --output "output/trivy-${image%:ci}.json" "$image" || status=1
+          done
+          exit "$status"
       - name: ZAP passive assessment on isolated Docker network
         if: ${{ !cancelled() }}
         run: bash scripts/zap_passive.sh

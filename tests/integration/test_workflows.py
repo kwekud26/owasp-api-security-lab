@@ -11,7 +11,15 @@ def test_health_and_local_swagger(make_lab):
     app, _ = make_lab(environment="local")
     with TestClient(app) as client:
         assert client.get("/healthz").json() == {"status": "ok"}
-        assert client.get("/docs").status_code == 200
+        docs = client.get("/docs")
+        assert docs.status_code == 200
+        assert "script-src 'self'" in docs.headers["Content-Security-Policy"]
+        assert "style-src 'self'" in docs.headers["Content-Security-Policy"]
+        assert "'unsafe-inline'" not in docs.headers["Content-Security-Policy"]
+        for asset in ("swagger-ui-bundle.js", "swagger-ui.css", "init.js"):
+            path = f"/docs/assets/{asset}"
+            assert f'="{path}"' in docs.text
+            assert client.get(path).status_code == 200
         inventory = client.get("/openapi.json").json()
         assert inventory["paths"]["/api/v1/tickets"]["get"]["security"]
 
@@ -20,6 +28,7 @@ def test_hardened_disables_documentation(lab):
     client, _, _ = lab
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+    assert client.get("/docs/assets/swagger-ui-bundle.js").status_code == 404
 
 
 def test_login_and_me(lab, auth):

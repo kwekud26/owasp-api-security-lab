@@ -1,0 +1,75 @@
+{
+  "assessment_date": "2026-12-01",
+  "runtime": {
+    "engine": "29.10.1 / 29.10.1",
+    "compose": "5.8.1",
+    "backend": "linux 6.18.58.1-microsoft-standard-WSL2",
+    "api": {
+      "image_id": "sha256:e8093d618e8d2f97bc86c3ee0a9f747abc7413b58cf5a84f056128d94c1cc423",
+      "health": "healthy",
+      "uid": 10001,
+      "gid": 10001,
+      "read_only_root": true,
+      "capabilities_dropped": [
+        "ALL"
+      ],
+      "security": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp"
+      ],
+      "pid_1": {
+        "Uid": "10001\t10001\t10001\t10001",
+        "Gid": "10001\t10001\t10001\t10001",
+        "CapEff": "0000000000000000",
+        "CapBnd": "0000000000000000",
+        "NoNewPrivs": "1",
+        "Seccomp": "2"
+      },
+      "published_endpoint": "http://127.0.0.1:8000",
+      "health_http_status": 200,
+      "runtime_pip_present": false,
+      "runtime_setuptools_present": false
+    },
+    "postgres": {
+      "image_id": "sha256:42d60c9ac009226a012913bb270b24f80ba5779d4877d89d009f2cd9ead2b507",
+      "health": "healthy",
+      "pid_1_uid": 70,
+      "published_ports": 0,
+      "privilege_drop_helper": "/sbin/su-exec"
+    }
+  },
+  "api": {
+    "health": 200,
+    "hardened_docs": 404,
+    "hardened_openapi": 404,
+    "anonymous_identity": 401,
+    "tickets": {
+      "rows_per_tenant": [
+        20,
+        20
+      ],
+      "own_detail": 200,
+      "other_tenant_detail": 404
+    },
+    "incidents": {
+      "rows_per_tenant": [
+        10,
+        10
+      ],
+      "own_detail": 200,
+      "other_tenant_detail": 404
+    },
+    "same_tenant_comment_write": 201
+  },
+  "postgresql": {
+    "server_version": "17.12",
+    "alembic_revision": "0001",
+    "application_role": "lab",
+    "privileged_role_flags": false,
+    "comment_persisted": true,
+    "correlated_denials": 4,
+    "cross_tenant_owner_sqlstate": "23503"
+  }
+}

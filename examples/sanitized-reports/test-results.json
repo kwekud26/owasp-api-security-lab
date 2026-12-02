@@ -3,6 +3,6 @@
   "failures": 0,
   "errors": 0,
   "skipped": 0,
-  "application_line_and_branch_coverage_percent": 96.07,
+  "application_line_and_branch_coverage_percent": 96.12,
   "measured_on": "Windows / Python 3.14.2"
 }

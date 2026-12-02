@@ -7,9 +7,12 @@ env:
         - "http://lab-api:8000/(healthz|docs|openapi\\.json|api/v1/me)"
   parameters:
     failOnError: true
-    failOnWarning: false
+    failOnWarning: true
     progressToStdout: true
 jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
   - type: requestor
     requests:
       - url: http://lab-api:8000/healthz
@@ -30,7 +33,7 @@ jobs:
   - type: report
     parameters:
       template: traditional-json
-      reportDir: /zap/wrk
+      reportDir: /tmp
       reportFile: zap-passive
       reportTitle: Local Help Desk Passive Security Assessment
     sites:
@@ -39,4 +42,4 @@ jobs:
     parameters:
       errorLevel: High
       warnLevel: Medium
-      warnExitValue: 0
+      warnExitValue: 2

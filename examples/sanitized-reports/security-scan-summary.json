@@ -1,0 +1,137 @@
+{
+  "assessment_date": "2026-12-01",
+  "ruff": "passed",
+  "bandit": {
+    "findings": 0,
+    "errors": 0
+  },
+  "pip_audit": {
+    "packages": 71,
+    "skipped": 0,
+    "known_vulnerabilities": 0
+  },
+  "trivy": {
+    "version": "0.77.0",
+    "database_updated_at_utc": "2026-12-02T01:05:16.495951898Z",
+    "baseline_api": {
+      "image_id": "sha256:47ca2dc0e3f7c5fb40b49fd7ce0935fae65b7534eaeff3303e2ef45cdb2b80d3",
+      "scanned_targets": [
+        "debian",
+        "python-pkg"
+      ],
+      "package_findings": {
+        "critical": 0,
+        "high": 55,
+        "medium": 83,
+        "low": 85,
+        "unknown": 12
+      }
+    },
+    "baseline_postgres": {
+      "image_id": "sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+      "scanned_targets": [
+        "alpine",
+        "gobinary"
+      ],
+      "package_findings": {
+        "critical": 1,
+        "high": 36,
+        "medium": 44,
+        "low": 14,
+        "unknown": 6
+      }
+    },
+    "final_api": {
+      "image_id": "sha256:e8093d618e8d2f97bc86c3ee0a9f747abc7413b58cf5a84f056128d94c1cc423",
+      "scanned_targets": [
+        "alpine",
+        "python-pkg"
+      ],
+      "package_findings": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "unknown": 0
+      }
+    },
+    "final_postgres": {
+      "image_id": "sha256:42d60c9ac009226a012913bb270b24f80ba5779d4877d89d009f2cd9ead2b507",
+      "scanned_targets": [
+        "alpine"
+      ],
+      "package_findings": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "unknown": 0
+      }
+    },
+    "high_critical_gate_exit_codes": {
+      "helpdesk-lab:ci": 0,
+      "helpdesk-validated-postgres:latest": 0
+    }
+  },
+  "zap_passive": {
+    "scope": "Four fixed GET requests to the isolated local API in local mode",
+    "requests": {
+      "/healthz": 200,
+      "/docs": 200,
+      "/openapi.json": 200,
+      "/api/v1/me": 401
+    },
+    "baseline": {
+      "version": "2.17.1",
+      "alerts": [
+        {
+          "rule": "10055",
+          "name": "CSP: Failure to Define Directive with No Fallback",
+          "risk": "medium",
+          "instances": 1
+        },
+        {
+          "rule": "10055",
+          "name": "CSP: script-src unsafe-inline",
+          "risk": "medium",
+          "instances": 1
+        },
+        {
+          "rule": "10055",
+          "name": "CSP: style-src unsafe-inline",
+          "risk": "medium",
+          "instances": 1
+        },
+        {
+          "rule": "90003",
+          "name": "Sub Resource Integrity Attribute Missing",
+          "risk": "medium",
+          "instances": 2
+        },
+        {
+          "rule": "10017",
+          "name": "Cross-Domain JavaScript Source File Inclusion",
+          "risk": "low",
+          "instances": 1
+        },
+        {
+          "rule": "10109",
+          "name": "Modern Web Application",
+          "risk": "informational",
+          "instances": 1
+        }
+      ]
+    },
+    "final": {
+      "version": "2.17.1",
+      "alerts": [
+        {
+          "rule": "10109",
+          "name": "Modern Web Application",
+          "risk": "informational",
+          "instances": 1
+        }
+      ]
+    }
+  }
+}

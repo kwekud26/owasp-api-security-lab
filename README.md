@@ -55,7 +55,7 @@ python -m scripts.seed_database
 python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers --no-server-header
 ```
 
-Open [local Swagger UI](http://127.0.0.1:8000/docs). Use `POST /api/v1/auth/login` with one entry from the generated `output/demo-credentials.json`. Use Swagger's **Authorize** button to set the returned access token. Try `GET /api/v1/tickets?limit=5` with the employee account and `GET /api/v1/incidents` with the security analyst or tenant administrator. Tenant administrators can inspect `GET /api/v1/admin/audit-events`. The Swagger page loads its UI assets from jsDelivr in local mode. Local development also exposes `/openapi.json`. Hardened mode disables both routes.
+Open [local Swagger UI](http://127.0.0.1:8000/docs). Use `POST /api/v1/auth/login` with one entry from the generated `output/demo-credentials.json`. Use Swagger's **Authorize** button to set the returned access token. Try `GET /api/v1/tickets?limit=5` with the employee account and `GET /api/v1/incidents` with the security analyst or tenant administrator. Tenant administrators can inspect `GET /api/v1/admin/audit-events`. Local Swagger uses bundled, same-origin assets and reads `/openapi.json`. Hardened mode disables the UI, its assets and the schema endpoint.
 
 ```powershell
 # In a second PowerShell terminal, exercise the loopback service without printing secrets.
@@ -66,22 +66,52 @@ Demo credentials are generated once per fresh database and written to an ignored
 
 ## Docker and PostgreSQL
 
-With Docker Engine and Compose installed, set `LAB_SIGNING_KEY` and `LAB_ENVIRONMENT` as above, then run:
+With Docker Engine and Compose installed, set `LAB_SIGNING_KEY` as above. Compose defaults to `hardened`. Use `LAB_ENVIRONMENT=local` for the Swagger demo.
 
 ```bash
 docker compose up --build --wait
 docker compose exec api python -m scripts.seed_database --credentials-file /srv/lab/data/demo-credentials.json
+mkdir -p output
 docker compose cp api:/srv/lab/data/demo-credentials.json ./output/demo-credentials.json
 ```
 
-Create the local `output/` directory before copying the credential file. Compose binds the API to loopback, stores SQLite in a named volume and runs the API as a non-root user. For the optional PostgreSQL profile, generate a URL-safe value for `LAB_POSTGRES_PASSWORD`, then set `LAB_DATABASE_URL` to the psycopg URL built from that password. Start PostgreSQL before the API.
+Compose publishes the API on `127.0.0.1:8000` and keeps PostgreSQL on the Compose network. It runs the API as UID/GID 10001 with a read-only root filesystem, no Linux capabilities, and `no-new-privileges`. The optional PostgreSQL profile uses separate administrator and application credentials. The application role owns the lab database so it can run Alembic migrations, and has no PostgreSQL superuser, role-creation, or database-creation privilege. Start PostgreSQL before the API.
+
+On Windows PowerShell, run these commands in the lab directory with the virtual environment created above:
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+$env:LAB_SIGNING_KEY = & $python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:LAB_POSTGRES_ADMIN_PASSWORD = & $python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:LAB_POSTGRES_PASSWORD = & $python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:LAB_DATABASE_URL = "postgresql+psycopg://lab:$($env:LAB_POSTGRES_PASSWORD)@postgres:5432/helpdesk"
+$env:LAB_ENVIRONMENT = "hardened"
+docker compose --profile postgres build --pull --no-cache
+docker compose --profile postgres up -d --wait postgres
+docker compose --profile postgres up -d --wait api
+docker compose exec -T api python -m alembic upgrade head
+docker compose exec -T api python -m alembic check
+docker compose exec -T api python -m scripts.seed_database --credentials-file /srv/lab/data/demo-credentials.json
+Get-Content scripts/verify_postgres.py -Raw | docker compose exec -T api python -
+```
+
+On macOS or Linux, use the signing key from the native setup above and run:
 
 ```bash
+export LAB_POSTGRES_ADMIN_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export LAB_POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export LAB_DATABASE_URL="postgresql+psycopg://lab:${LAB_POSTGRES_PASSWORD}@postgres:5432/helpdesk"
+export LAB_ENVIRONMENT=hardened
+docker compose --profile postgres build --pull --no-cache
 docker compose --profile postgres up -d --wait postgres
-docker compose --profile postgres up --build --wait api
+docker compose --profile postgres up -d --wait api
+docker compose exec -T api python -m alembic upgrade head
+docker compose exec -T api python -m alembic check
+docker compose exec -T api python -m scripts.seed_database --credentials-file /srv/lab/data/demo-credentials.json
+docker compose exec -T api python - < scripts/verify_postgres.py
 ```
+
+The verifier adds a synthetic comment and confirms its persistence, then checks tenant boundaries and a database foreign key. PostgreSQL initializes the roles on an empty volume. If a volume was initialized by the earlier configuration, use a new Compose project name to validate a fresh database and retain the original volume. Reuse the same credentials across restarts of an initialized database.
 
 ## Verification and scan commands
 
@@ -94,12 +124,14 @@ python -m pytest --cov=app --cov-report=term-missing --junitxml=output/tests.xml
 python -m bandit -r app scripts migrations -f json -o output/bandit.json
 python -m pip_audit --strict -f json -o output/pip-audit.json
 gitleaks git --redact .
-docker build --tag helpdesk-lab:ci .
+docker build --pull --no-cache --tag helpdesk-lab:ci .
+docker build --pull --no-cache --file postgres.Dockerfile --tag helpdesk-postgres:ci .
 trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 helpdesk-lab:ci
+trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 helpdesk-postgres:ci
 bash scripts/zap_passive.sh
 ```
 
-Local verification passed 76 tests with 96.07% application coverage. Bandit reported zero findings, pip-audit reported zero known vulnerabilities, and Gitleaks detected no leaks. Docker-based ZAP and Trivy execution is pending because Docker was unavailable on the local host. See [verified results and remediation](docs/SECURITY_ASSESSMENT.md), the [test matrix](docs/TEST_MATRIX.md), [sample audit evidence](examples/sanitized-reports/loopback-verification.json), and the [Swagger](examples/screenshots/swagger.png) and [test results](examples/screenshots/test-results.png) screenshots.
+Local verification passed **76 tests with 96.12% combined line and branch coverage**. Ruff passed, Bandit reported zero findings, pip-audit found zero known vulnerabilities across 71 packages, and Gitleaks found zero leaks. Docker Desktop with WSL 2 ran both healthy services. PostgreSQL 17.12 reached Alembic revision `0001` and passed two-tenant isolation checks. Trivy reported zero vulnerabilities in its final scan targets, and the local passive ZAP run reported one informational alert. See the [security assessment](docs/SECURITY_ASSESSMENT.md), [test matrix](docs/TEST_MATRIX.md), [Docker validation screenshot](examples/screenshots/docker-validation.png), and [live Swagger screenshot](examples/screenshots/docker-swagger.png).
 
 This lab uses a single-process rate limiter and a shared application-scoped database. Future work includes a shared quota service, PostgreSQL row-level security, phishing-resistant MFA, and external audit retention. No external business integrations are implemented.
 

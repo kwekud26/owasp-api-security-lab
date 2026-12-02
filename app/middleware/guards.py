@@ -72,13 +72,10 @@ class Guards:
                 headers["X-Frame-Options"] = "DENY"
                 headers["Referrer-Policy"] = "no-referrer"
                 headers["Cache-Control"] = "no-store"
-                headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+                policy = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
                 if self.settings.environment == "local" and path == "/docs":
-                    headers["Content-Security-Policy"] = (
-                        "default-src 'none'; frame-ancestors 'none'; connect-src 'self'; "
-                        "script-src 'unsafe-inline' https://cdn.jsdelivr.net; "
-                        "style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:"
-                    )
+                    policy += "; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:"
+                headers["Content-Security-Policy"] = policy
             await send(message)
 
         async def reject(status, detail, event, headers=None):

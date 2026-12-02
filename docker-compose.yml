@@ -16,16 +16,25 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
   postgres:
-    image: postgres:17-alpine
+    build:
+      context: .
+      dockerfile: postgres.Dockerfile
     profiles: [postgres]
     environment:
-      POSTGRES_USER: lab
+      POSTGRES_USER: postgres
       POSTGRES_DB: helpdesk
-      POSTGRES_PASSWORD: "${LAB_POSTGRES_PASSWORD:-}"
+      POSTGRES_PASSWORD: "${LAB_POSTGRES_ADMIN_PASSWORD:-}"
+      LAB_POSTGRES_PASSWORD: "${LAB_POSTGRES_PASSWORD:-}"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/10-lab-role.sh:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "lab", "-d", "helpdesk"]
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(PGPASSWORD="$$LAB_POSTGRES_PASSWORD" psql --no-password -h 127.0.0.1
+          -U lab -d helpdesk -XAtqc 'SELECT NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
+          FROM pg_roles WHERE rolname = current_user')" = t
       interval: 5s
       timeout: 3s
       retries: 8

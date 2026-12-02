@@ -1,12 +1,16 @@
-FROM python:3.14-slim
+FROM python:3.14-alpine
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
 WORKDIR /srv/lab
-RUN groupadd --gid 10001 lab && useradd --uid 10001 --gid lab --no-create-home lab \
+RUN apk upgrade --no-cache \
+    && addgroup -g 10001 lab && adduser -D -H -u 10001 -G lab lab \
     && mkdir /srv/lab/data && chown lab:lab /srv/lab/data
 COPY requirements.txt constraints.txt ./
 RUN python -m pip install --no-cache-dir --upgrade pip==26.3 \
-    && python -m pip install -r requirements.txt
+    && python -m pip install -r requirements.txt \
+    && python -m pip check
+# The application and migrations do not require a runtime package installer.
+RUN python -m pip uninstall -y pip
 COPY alembic.ini ./
 COPY app ./app
 COPY migrations ./migrations

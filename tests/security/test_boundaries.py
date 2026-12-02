@@ -52,6 +52,8 @@ def test_security_headers_and_correlation(lab):
     assert result.headers["X-Frame-Options"] == "DENY"
     assert result.headers["Cache-Control"] == "no-store"
     assert result.headers["Referrer-Policy"] == "no-referrer"
+    assert "base-uri 'none'" in result.headers["Content-Security-Policy"]
+    assert "form-action 'none'" in result.headers["Content-Security-Policy"]
     assert UUID(result.headers["X-Request-ID"])
 
 
